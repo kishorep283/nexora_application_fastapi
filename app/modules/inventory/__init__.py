@@ -1,3 +1,3 @@
-from app.modules.inventory.models import Inventory
+from app.modules.inventory.models import Inventory,InventoryMovement
 
-__all__ = ["Inventory"]
+__all__ = ["Inventory","InventoryMovement"]

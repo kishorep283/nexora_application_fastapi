@@ -2,76 +2,62 @@
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.infrastructure.database import SessionLocal
 from app.modules.catalog import Product
 
 
-def test_create_product():
-    with SessionLocal() as db:
-        product = Product(
-            sku="NEX-TEST-001",
-            name="Test Product",
-            price=Decimal("499.99"),
-        )
+def test_create_product(db_session):
+    product = Product(
+        sku="NEX-PROD-001",
+        name="Test Product",
+        description="Product model test",
+        price=Decimal("999.00"),
+        currency="INR",
+    )
 
-        db.add(product)
-        db.commit()
-        db.refresh(product)
+    db_session.add(product)
+    db_session.flush()
+    db_session.refresh(product)
 
-        assert product.id is not None
-        assert product.sku == "NEX-TEST-001"
-        assert product.price == Decimal("499.99")
-        assert product.currency == "INR"
-        assert product.is_active is True
-
-        db.delete(product)
-        db.commit()
-
-
-def test_duplicate_sku_rejected():
-    with SessionLocal() as db:
-        first = Product(
-            sku="NEX-DUP-001",
-            name="Product One",
-            price=Decimal("100.00"),
-        )
-        db.add(first)
-        db.commit()
-
-        second = Product(
-            sku="NEX-DUP-001",
-            name="Product Two",
-            price=Decimal("200.00"),
-        )
-        db.add(second)
-
-        with pytest.raises(IntegrityError):
-            db.commit()
-
-        db.rollback()
-        db.delete(first)
-        db.commit()
+    assert product.id is not None
+    assert product.sku == "NEX-PROD-001"
+    assert product.name == "Test Product"
+    assert product.price == Decimal("999.00")
+    assert product.currency == "INR"
+    assert product.is_active is True
 
 
-def test_negative_price_rejected():
-    with SessionLocal() as db:
-        product = Product(
-            sku="NEX-NEG-001",
-            name="Invalid Product",
-            price=Decimal("-10.00"),
-        )
+def test_duplicate_sku_rejected(db_session):
+    first = Product(
+        sku="NEX-PROD-002",
+        name="First Product",
+        price=Decimal("500.00"),
+    )
 
-        db.add(product)
+    second = Product(
+        sku="NEX-PROD-002",
+        name="Second Product",
+        price=Decimal("700.00"),
+    )
 
-        with pytest.raises(IntegrityError):
-            db.commit()
+    db_session.add(first)
+    db_session.flush()
 
-        db.rollback()
+    db_session.add(second)
 
-        result = db.execute(
-            select(Product).where(Product.sku == "NEX-NEG-001")
-        )
-        assert result.scalar_one_or_none() is None
+    with pytest.raises(IntegrityError):
+        db_session.flush()
+
+
+def test_negative_price_rejected(db_session):
+    product = Product(
+        sku="NEX-PROD-003",
+        name="Invalid Price Product",
+        price=Decimal("-100.00"),
+    )
+
+    db_session.add(product)
+
+    with pytest.raises(IntegrityError):
+        db_session.flush()

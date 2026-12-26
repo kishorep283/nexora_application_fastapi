@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, pool
 from app.core.config import get_settings
 from app.infrastructure.database import Base
 from app.modules.catalog import Product
-from app.modules.inventory import Inventory
+from app.modules.inventory import Inventory,InventoryMovement
 
 config = context.config
 

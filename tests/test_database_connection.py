@@ -1,9 +1,16 @@
+
 from sqlalchemy import text
 
-from app.infrastructure.database import engine
+
+def test_database_connection(db_session):
+    result = db_session.execute(text("SELECT 1"))
+
+    assert result.scalar_one() == 1
 
 
-def test_database_connection():
-    with engine.connect() as connection:
-        result = connection.execute(text("SELECT 1"))
-        assert result.scalar_one() == 1
+def test_database_name(db_session):
+    result = db_session.execute(
+        text("SELECT current_database()")
+    )
+
+    assert result.scalar_one() == "nexora_test_db"
